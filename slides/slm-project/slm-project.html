@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Your Own SLM — project status</title>
+<link rel="stylesheet" href="vendor/reveal/reveal.css">
+<link rel="stylesheet" href="themes/cutebugs.css">
+<link rel="stylesheet" href="themes/diagram.css">
+<link rel="stylesheet" href="vendor/asciinema/asciinema-player.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+  svg: { fontCache: 'local' },  // local: themes/linalg.js typesets with tex2svg after startup
+};
+</script>
+<script src="vendor/mathjax/tex-svg-full.js" defer></script>
+<script src="themes/steps.js"></script>
+<script src="themes/viz-core.js"></script>
+<script src="themes/braces.js"></script>
+<script src="vendor/asciinema/asciinema-player.min.js"></script>
+<script src="themes/asciinema.js"></script>
+</head>
+<body data-overview="sections">
+<!-- copied into every slide by themes/deck.js -->
+<footer id="footer" hidden>Build Your Own SLM — 2026-12 — <a href="mailto:mathieu.lacage@inria.fr">mathieu.lacage@inria.fr</a></footer>
+<div class="reveal">
+<div class="slides">
+
+<!-- ================================================================ -->
+<section class="title">
+<h1>Build Your Own SLM</h1>
+<p>Project status — utrain · naw · emk</p>
+</section>
+
+<!-- ================================================================ -->
+<section class="mid">
+<h1>Objectives</h1>
+<ul>
+<li>Domain-specific SLMs are cheap(er) to build, sovereign and more accurate</li>
+<li>Make it <strong>trivial</strong> for end users to build their own SLM, on local hardware</li>
+<li>Target: one <strong>RTX 5090</strong> (32 GB VRAM), 1–2 TB disk, gigabit fiber</li>
+</ul>
+</section>
+
+<!-- ================================================================ -->
+<section class="mid">
+<h1>Status at a glance</h1>
+<table>
+<tr><th>Component</th><th>Status</th></tr>
+<tr><td>utrain — orchestration, runs, sweeps, TUI</td><td>Done</td></tr>
+<tr><td>naw — local wandb-compatible metrics</td><td>Done</td></tr>
+<tr><td>container: chess (1500 ELO rapid, live on lichess)</td><td>Done</td></tr>
+<tr><td>container: po-translate (fr/ru UI strings)</td><td>Training data increase needed</td></tr>
+<tr><td>container: mellum (coding agent)</td><td>Student project, ETA in feb 2027</td></tr>
+<tr><td>emk — megakernel</td><td>Inference done, backward next</td></tr>
+</table>
+</section>
+
+<!-- ================================================================ -->
+<section>
+<h1>User Experience</h1>
+<pre class="cli"><code>$ utrain image add docker://registry.gitlab.inria.fr/utrain/utrain-chess:latest
+$ RID=$(utrain run create --name chess --image utrain-chess --gpu RTX5090 --print-id)
+$ utrain run start "$RID"
+$ utrain tui</code></pre>
+<style>
+/* the session block: one notch smaller so the long image URL fits the slide;
+   the recorded tour (vendor/asciinema + media/tour.cast) takes what is left
+   of the slide under it, width follows from the 100x30 cast */
+.cli { font-size: .65em; }
+.cast { flex: 1 1 0; min-height: 0; margin-top: .3em; }
+</style>
+<div class="cast" data-cast="media/tour.cast"></div>
+</section>
+
+<!-- ================================================================ -->
+<section>
+<h1>How it works</h1>
+<!-- the four podman mounts + the content store, real paths from orchestrator.py
+     (_WANDB_PYPATH, _RUN_MOUNT, wandb_dir()); one step per fragment index -->
+<div class="dg big" style="height: 378px; flex: 0 0 auto; margin-top: auto; margin-bottom: auto;">
+
+  <div class="layer" style="inset: 0 auto 0 0; width: 520px;"></div>
+  <div class="tag" style="left: 16px; top: 10px;">Inside the container</div>
+  <div class="layer host" style="inset: 0 0 0 auto; width: 520px;"></div>
+  <div class="tag" style="right: 16px; top: 10px;">On the host</div>
+
+  <div class="tree" style="left: 24px; top: 44px; width: 480px;">
+    <div class="tp fragment" data-fragment-index="0" style="color: var(--cutebugs-cyan);">PYTHONPATH=/opt/utrain-py/</div>
+    <div class="tp fragment" data-fragment-index="1">/opt/utrain-py/wandb/<span class="badge ro">ro</span></div>
+    <div class="tp fragment" data-fragment-index="2">/opt/utrain-py/naw/<span class="badge ro">ro</span></div>
+    <div class="tp fragment" data-fragment-index="3">/utrain/wandb/<span class="badge rw">rw</span></div>
+    <div class="tp fragment" data-fragment-index="4">/utrain/data/<span class="badge rw">rw</span></div>
+  </div>
+
+  <div class="tree right" style="left: 640px; top: 95px; width: 480px;">
+    <div class="tp fragment" data-fragment-index="1">&lt;venv&gt;/site-packages/utrain/wandb_shim/wandb/</div>
+    <div class="tp fragment" data-fragment-index="2">&lt;venv&gt;/site-packages/naw/</div>
+    <div class="tp fragment" data-fragment-index="3">runs/&lt;id&gt;/attempt/&lt;n&gt;/wandb/&lt;phase&gt;/</div>
+    <div class="tp fragment" data-fragment-index="4">runs/&lt;id&gt;/attempt/&lt;n&gt;/data/&lt;phase&gt;/</div>
+  </div>
+
+  <div class="bx fragment" data-fragment-index="5" style="left: 636px; top: 302px; width: 484px; height: 68px;">
+    <div class="t" style="font-size: 15px;">store/<span class="chip">3f9a…</span><span class="chip hit">7b21…</span><span class="chip">c04d…</span><span class="chip">9e77…</span><span class="chip">d2a5…</span></div>
+    <div class="s" style="font-size: 13px; margin-top: 5px;">content-addressed — attempts hardlink their files here</div>
+  </div>
+
+  <svg viewBox="0 0 1136 378">
+    <defs>
+      <marker id="t1b" markerWidth="9" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#4aa8ff"/></marker>
+      <marker id="t1g" markerWidth="9" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#7cc47a"/></marker>
+      <marker id="t1m" markerWidth="9" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#d97fd0"/></marker>
+    </defs>
+    <line class="fragment" data-fragment-index="1" x1="508" y1="108" x2="628" y2="108" stroke="#4aa8ff" stroke-width="2.5" marker-end="url(#t1b)"/>
+    <line class="fragment" data-fragment-index="2" x1="508" y1="159" x2="628" y2="159" stroke="#4aa8ff" stroke-width="2.5" marker-end="url(#t1b)"/>
+    <line class="fragment" data-fragment-index="3" x1="508" y1="210" x2="628" y2="210" stroke="#d97fd0" stroke-width="2.5" marker-end="url(#t1m)"/>
+    <line class="fragment" data-fragment-index="4" x1="508" y1="261" x2="628" y2="261" stroke="#7cc47a" stroke-width="2.5" marker-end="url(#t1g)"/>
+    <line class="fragment" data-fragment-index="5" x1="652" y1="274" x2="652" y2="296" stroke="#7cc47a" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#t1g)"/>
+    <line x1="568" y1="0" x2="568" y2="378" stroke="#3d4a63" stroke-width="1.5" stroke-dasharray="7 6"/>
+  </svg>
+  <div class="lbl b fragment" data-fragment-index="1" style="left: 524px; top: 98px;">:ro</div>
+  <div class="lbl b fragment" data-fragment-index="2" style="left: 524px; top: 149px;">:ro</div>
+  <div class="lbl m fragment" data-fragment-index="3" style="left: 524px; top: 200px;">:rw</div>
+  <div class="lbl g fragment" data-fragment-index="4" style="left: 524px; top: 251px;">:rw</div>
+  <div class="lbl g fragment" data-fragment-index="5" style="left: 664px; top: 278px;">hardlinked</div>
+  <div class="lbl s" style="left: 534px; top: 346px;">podman -v …</div>
+</div>
+</section>
+
+<!-- ================================================================ -->
+<section class="mid">
+<h1>Containers</h1>
+<table>
+<tr><th>Container</th><th>Status</th><th>What it is</th></tr>
+<tr><td>chess</td><td>done</td><td>1500 ELO rapid bot, live: <a href="https://lichess.org/@/utrain-chess-bot">lichess.org/@/utrain-chess-bot</a></td></tr>
+<tr><td>po-translate</td><td>80%</td><td>translates application UI strings (po files), french + russian</td></tr>
+<tr><td>mellum</td><td>20%</td><td>coding agent</td></tr>
+</table>
+<aside class="notes" data-markdown>
+Remaining work:
+- po-translate (80%): extend to more languages; more and better training data,
+  under GPL and non-GPL licences.
+- mellum (20%): benchmark FIM performance for code completion; parameter
+  search for an optimum under the user's training budget.
+</aside>
+</section>
+
+<!-- ================================================================ -->
+<section class="title">
+<h1>emk: making training efficient</h1>
+<p>Egide MegaKernel — ongoing</p>
+</section>
+
+<!-- ================================================================ -->
+<section>
+<h1>Small models are not efficient</h1>
+<!-- measured MFU of the 250M pretraining workload, one bar per Blackwell card,
+     ascending VRAM; the 5060 is the highlighted bar -->
+<p class="lead">During pretraining, a 250M model</p>
+<style>
+.mfu-chart { flex: 0 0 auto; height: 390px; margin: 10px 0 18px; }
+.mfu-chart svg { width: 100%; height: 100%; }
+.mfu-chart .val { font: 600 20px 'IBM Plex Mono', ui-monospace, monospace; fill: var(--cutebugs-ink); }
+.mfu-chart .val.hot { fill: var(--cutebugs-red); }
+.mfu-chart .name { font: 600 17px 'IBM Plex Sans', sans-serif; fill: var(--cutebugs-ink); }
+.mfu-chart .name.hot { fill: var(--cutebugs-red); }
+.mfu-chart .vram { font: 500 14px 'IBM Plex Mono', ui-monospace, monospace; fill: var(--cutebugs-slate); }
+.mfu-chart .tick { font: 500 14px 'IBM Plex Mono', ui-monospace, monospace; fill: var(--cutebugs-slate); }
+.mfu-chart .axis { font: 600 13px 'IBM Plex Sans Condensed', sans-serif; letter-spacing: .12em; fill: var(--cutebugs-slate); }
+section p.lead { font-size: 22px; color: var(--cutebugs-slate); margin: 0; }
+section p.infer { font-size: 22px; color: var(--cutebugs-slate); margin: 0 0 8px; }
+</style>
+<div class="mfu-chart">
+<svg viewBox="0 0 1136 420" preserveAspectRatio="xMidYMid meet">
+  <!-- gridlines every 25 % MFU -->
+  <g stroke="#3d4a63" stroke-width="1" stroke-dasharray="4 4">
+    <line x1="80" y1="278" x2="1126" y2="278"/>
+    <line x1="80" y1="195" x2="1126" y2="195"/>
+    <line x1="80" y1="113" x2="1126" y2="113"/>
+    <line x1="80" y1="30" x2="1126" y2="30"/>
+  </g>
+  <line x1="80" y1="360" x2="1126" y2="360" stroke="#3d4a63" stroke-width="1.5"/>
+  <text class="tick" x="72" y="365" text-anchor="end">0</text>
+  <text class="tick" x="72" y="283" text-anchor="end">25</text>
+  <text class="tick" x="72" y="200" text-anchor="end">50</text>
+  <text class="tick" x="72" y="118" text-anchor="end">75</text>
+  <text class="tick" x="72" y="35" text-anchor="end">100</text>
+  <text class="axis" x="80" y="16">MFU (%)</text>
+
+  <!-- bars: 56.3, 76.1, 79.8, 85.7 on a 0–100 scale (3.3 px per point) -->
+  <rect x="136" y="174" width="150" height="186" rx="3" fill="rgba(245,196,81,.85)"/>
+  <rect x="397" y="109" width="150" height="251" rx="3" fill="rgba(74,168,255,.55)"/>
+  <rect x="659" y="97" width="150" height="263" rx="3" fill="rgba(74,168,255,.55)"/>
+  <rect x="920" y="77" width="150" height="283" rx="3" fill="rgba(74,168,255,.55)"/>
+
+  <text class="val hot" x="211" y="162" text-anchor="middle">56.3 %</text>
+  <text class="val" x="472" y="97" text-anchor="middle">76.1 %</text>
+  <text class="val" x="734" y="85" text-anchor="middle">79.8 %</text>
+  <text class="val" x="995" y="65" text-anchor="middle">85.7 %</text>
+
+  <text class="name hot" x="211" y="384" text-anchor="middle">RTX 5060</text>
+  <text class="name" x="472" y="384" text-anchor="middle">RTX 5070</text>
+  <text class="name" x="734" y="384" text-anchor="middle">RTX 5080</text>
+  <text class="name" x="995" y="384" text-anchor="middle">RTX 5090</text>
+  <text class="vram" x="211" y="406" text-anchor="middle">8 GB VRAM</text>
+  <text class="vram" x="472" y="406" text-anchor="middle">12 GB VRAM</text>
+  <text class="vram" x="734" y="406" text-anchor="middle">16 GB VRAM</text>
+  <text class="vram" x="995" y="406" text-anchor="middle">32 GB VRAM</text>
+</svg>
+</div>
+<p class="infer">During inference decode, MFU~=0.2, MBU~=0.8</p>
+
+<aside class="notes" data-markdown>
+Small model: GEMM tiles are small
+Small memory, small micro-batch: activations are small
+We get more idle tensor cores: lower MFU.
+</aside>
+</section>
+
+<!-- ================================================================ -->
+<section class="mid">
+<h1>CUDA C++ is a nightmare to write and maintain</h1>
+<ul>
+<li>C macro <code>#ifdef</code>s and compiler unroll directives</li>
+<li>C++ template headers + the cute template library</li>
+<li>Need inline assembly</li>
+<li>Must check the compiler does not spill registers</li>
+<li class="fragment">It is a way to write <strong>assembly in C++</strong></li>
+</ul>
+<aside class="notes" data-markdown>
+Design rationale: this is why pyptx over the industry
+default.
+</aside>
+</section>
+
+<!-- ================================================================ -->
+<section class="mid">
+<h1>pyptx: a Python-based DSL for PTX</h1>
+<ul>
+<li>Less verbose and easier to read than bare assembly</li>
+<li>Only python: no macros, no templates</li>
+<li>Only assembly semantics: no guessing what the compiler will do</li>
+<li>One DSL call = one PTX instruction</li>
+</ul>
+<aside class="notes" data-markdown>
+Maintenance status (checked 2026-12): launched 2026-04, 0.1.1 on PyPI,
+active docs and CI (byte-identical PTX round-trip suite), maintained
+Hopper/Blackwell kernels. Single maintainer. Submitted 2 PRs to see if
+the maintainer is alive.
+</aside>
+</section>
+
+<!-- ================================================================ -->
+<section class="mid">
+<h1>emk status: inference first</h1>
+<table>
+<tr><th>Milestone</th><th>Status</th></tr>
+<tr><td>Qwen3.8-27B NVFP4</td><td>working, end to end</td></tr>
+<tr><td>Baseline comparison</td><td>done — vs llvm</td></tr>
+<tr><td>Optimize this use case to SOTA</td><td>next</td></tr>
+<tr><td>Backward pass</td><td>then</td></tr>
+</table>
+</section>
+
+<!-- ================================================================ -->
+<section class="mid" data-section>
+<h1>Risks and open questions</h1>
+<ul>
+<li>Can we beat pytorch compiled kernels?</li>
+<li>pyptx maintenance: young, single-maintainer project — 2 PRs submitted 2026-12-03, <strong>no feedback yet</strong></li>
+<li>Numerical stability: easy to verify for inference (reference exists), harder for training</li>
+</ul>
+</section>
+
+</div>
+</div>
+<script src="vendor/reveal/reveal.js"></script>
+<script src="vendor/reveal/notes.js"></script>
+<script src="themes/deck.js"></script>
+<!-- followers follow on their laptops: press L to pick the channel + QR (themes/sync-qr.js) -->
+<script src="themes/sync.js" data-topic-base="inria-slm-project" data-follower="follower.html"></script>
+<script src="themes/sync-qr.js"></script>
+<script src="themes/followers.js"></script>
+</body>
+</html>

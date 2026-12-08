@@ -1,0 +1,40 @@
+/* Directory-mapping diagram ("How it works"): two panes — container view left,
+   host reality right — one horizontal connector per podman mount, plus the
+   content store as a shelf of content-addressed blobs. Paths are the real ones
+   from utrain's orchestrator.py (_WANDB_PYPATH, _RUN_MOUNT, wandb_dir()).
+   One reveal step per mount: every row/connector/label of a step carries
+   class="fragment" data-fragment-index="N" (PYTHONPATH = 0, mounts 1-4,
+   store 5). */
+
+.dg { position: relative; flex: 1 1 0; min-height: 0; margin-top: .2em;
+      font-size: 17px; line-height: 1.35; }
+.dg .layer { position: absolute; border: 1.5px solid #3d4a63; border-radius: 10px;
+             background: #0c1424; }
+.dg .layer.host { background: #101b30; }
+.dg .tag { position: absolute; font: 600 13px 'IBM Plex Sans Condensed', sans-serif;
+           letter-spacing: .12em; color: var(--cutebugs-slate); text-transform: uppercase; }
+.dg .bx { position: absolute; border: 1px solid #2a3550; border-radius: 8px;
+          background: #18233a; padding: 10px 14px; box-sizing: border-box; overflow: hidden; }
+.dg .bx .t { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-weight: 600; font-size: 17px; }
+.dg .bx .s { color: var(--cutebugs-slate); font-size: 14px; margin-top: 4px; }
+.dg .lbl { position: absolute; font-size: 13px; padding: 1px 7px; border-radius: 4px;
+           background: #0c1424; white-space: nowrap; }
+.dg .lbl.b { color: var(--cutebugs-blue); }
+.dg .lbl.m { color: var(--cutebugs-magenta); }
+.dg .lbl.g { color: var(--cutebugs-green); }
+.dg .lbl.s { color: var(--cutebugs-slate); }
+.dg svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* file-tree text */
+.dg .tree { position: absolute; font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+.dg .tp { font-weight: 600; color: var(--cutebugs-ink); white-space: nowrap; }
+.dg .badge { display: inline-block; font: 600 11px 'IBM Plex Mono', monospace; border-radius: 4px;
+             padding: 0 6px; margin-left: 10px; vertical-align: 2px; }
+.dg .badge.ro { color: var(--cutebugs-slate); border: 1px solid #3d4a63; }
+.dg .badge.rw { color: var(--cutebugs-green); border: 1px solid #3d4a63; }
+/* one row per mapping, fixed pitch so both panes stay aligned */
+.dg.big .tp { font-size: 20px; line-height: 27px; margin-bottom: 24px; }
+.dg .tree.right .tp { font-size: 16px; }
+.dg .chip { display: inline-block; font: 600 13px 'IBM Plex Mono', monospace;
+            border: 1px solid #3d4a63; border-radius: 4px; padding: 1px 8px;
+            margin-left: 8px; color: var(--cutebugs-slate); background: #0b1120; vertical-align: 2px; }
+.dg .chip.hit { color: var(--cutebugs-green); border-color: var(--cutebugs-green); }
