@@ -376,16 +376,18 @@ Takeaways: layers 1-3 heavily read « capital »; layers 7-21 read « Paris ».
 <h1>Exercise</h1>
 
 <style>
-/* QR to the exercise notebook, rendered by themes/exercise-qr.js (vendor/qrcode.min.js) */
+/* QR to the exercise notebook, rendered by themes/exercise-qr.js (vendor/qrcode.min.js);
+   the QR payload is data-qr (nbviewer), the short link below is hardcoded (is.gd -> data-qr) */
 .ex { display: flex; align-items: center; gap: 64px; margin-top: 1.2em; }
 .ex .qr { flex: none; width: 300px; background: #fff; border-radius: 10px; padding: 14px; }
 .ex .qr svg { display: block; width: 100%; height: auto; }
+.ex .qr .url { display: block; margin-top: 10px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: .65em; }
 .ex p { margin: 0 0 .6em; }
-.ex .url { font-family: 'IBM Plex Mono', monospace; font-size: .78em; }
 </style>
 
-<div class="ex" data-notebook="https://www.cutebugs.net/slides/llm/exercises/next-word-probability-similarity.ipynb">
-<a class="qr" href="exercises/next-word-probability-similarity.ipynb" title="open the exercise notebook"></a>
+<div class="ex" data-notebook="https://www.cutebugs.net/slides/llm/exercises/next-word-probability-similarity.ipynb"
+     data-qr="https://nbviewer.org/urls/www.cutebugs.net/slides/llm/exercises/next-word-probability-similarity.ipynb">
+<a class="qr" href="exercises/next-word-probability-similarity.ipynb" title="open the exercise notebook (nbviewer: https://nbviewer.org/urls/www.cutebugs.net/slides/llm/exercises/next-word-probability-similarity.ipynb)"><span class="url">https://is.gd/sNeYR0</span></a>
 <div>
 <p><strong>Reproduce the deck</strong> with Qwen3-1.7B, in the notebook:</p>
 <ul>

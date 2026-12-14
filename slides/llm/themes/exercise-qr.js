@@ -7,7 +7,8 @@
   const script = document.currentScript;
   const host = script.closest('section')?.querySelector('.ex');
   const qrEl = host?.querySelector('.qr');
-  const url = host?.dataset.notebook;
+  // QR payload: data-qr when set (published rendered view), else the data-notebook URL
+  const url = host?.dataset.qr || host?.dataset.notebook;
   if (!qrEl || !url) return;
 
   const LIB = new URL('../vendor/qrcode.min.js', script.src).href;
@@ -22,6 +23,7 @@
     const qr = qrcode(0, 'M');                           // typeNumber 0: size from the payload
     qr.addData(url);
     qr.make();
-    qrEl.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-  }).catch(() => { qrEl.innerHTML = '<small>QR unavailable</small>'; });
+    qrEl.insertAdjacentHTML('afterbegin',            // afterbegin: keep the hardcoded short URL below the QR
+      qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }));
+  }).catch(() => { qrEl.insertAdjacentHTML('afterbegin', '<small>QR unavailable</small>'); });
 })();
