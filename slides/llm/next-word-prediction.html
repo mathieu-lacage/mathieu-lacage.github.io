@@ -203,14 +203,17 @@ Attention scores are raw dot products (scaled by √d_h): a long key can win wit
 <p>id 279 selects row 279</p>
 <p>id 6722 selects row 6722 · one vector of d numbers per token</p>
 <p><strong>Transformer block 1</strong></p>
+<p>Its <strong>output activation</strong>: <strong>(n, d)</strong> — same shape as the input</p>
 <p><strong>Transformer block 2</strong>: same shape, new values</p>
 <p>… <strong>L blocks</strong> in total</p>
-<p><strong>Unembed</strong>: similarity[4, 0] = row 4 of h<sub>L</sub> · row 0 of W<sub>U</sub></p>
+<p><strong>Unembed</strong>: every row of h<sub>L</sub> against every row of W<sub>U</sub></p>
+<p>similarity[4, 0] = row 4 of h<sub>L</sub> · row 0 of W<sub>U</sub></p>
 <p>similarity[3, 0] = row 3 of h<sub>L</sub> · row 0 of W<sub>U</sub></p>
 <p>similarity[2, 0] = row 2 of h<sub>L</sub> · row 0 of W<sub>U</sub></p>
 <p>similarity[1, 0] = row 1 of h<sub>L</sub> · row 0 of W<sub>U</sub>: the first column is done</p>
 <p>… and so on for every row of W<sub>U</sub></p>
 <p>Greedy decoding: <strong>argmax</strong> keeps the largest similarity of each row</p>
+<p>Its <strong>output</strong>: <strong>(n, 1)</strong>, one id per row</p>
 <p>Only the <strong>last</strong> prediction is new: 315 = « ␣of »</p>
 <p><strong>Append</strong> it to the input: n = 5, and start again</p>
 <p><strong>Embed</strong> new token</p>

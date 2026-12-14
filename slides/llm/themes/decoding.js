@@ -28,11 +28,12 @@
     const next = () => ++s;
     const TOK = next(), IDS = next();
     const LK = input.map(next);                       // one embedding lookup per token
-    const B1 = next(), B2 = next(), BL = next();
+    const B1 = next(), H1 = next(), B2 = next(), BL = next();  // H1: block 1's output activation (n, d)
     // scores fill column by column (W_U rows in order), bottom to top (h_L rows from the last):
     // the first column one cell per step, then one step sweeps the rest automatically
+    const UN1 = next();                               // W_U appears alone, before its (n, V) output
     const CELL = input.map(next);                     // CELL[k] fills row T-1-k of column 0
-    const SWEEP = next(), ARG = next();
+    const SWEEP = next(), ARG = next(), ARG1 = next();  // ARG1: argmax's (n, 1) output column
     const append = (p) => (p === G && stops ? END : next());  // no append step after a stop
     const PICK = [, next()], AP = [, append(1)];      // indexed by pass, from 1
     const EMB = [], BLK = [], UNE = [], P2 = [];
@@ -41,7 +42,6 @@
       EMB[p] = next(); BLK[p] = next(); UNE[p] = next(); PICK[p] = next(); AP[p] = append(p);
     }
     const FINAL = s;
-    const UN1 = CELL[0];                              // first unembedding step
     const colTime = SWEEP_S / (C - 1), dt = colTime / T;  // sweep: one column, one cell
 
     const ctx = AD.context();
@@ -85,7 +85,7 @@
     const hidden = (kind, vis, braceVis, rows) => item(vis,
       matrix(kind, '', rows, lbrace([['n']], braceVis), tbrace('d', braceVis)));
     const plainRows = () => input.map(() => vrow({}));
-    const h1 = hidden('viz-h1', [[B1, BL]], [[B1, BL]], plainRows());
+    const h1 = hidden('viz-h1', [[H1, BL]], [[H1, BL]], plainRows());
     const h2 = hidden('viz-h2', [[B2, UN1]], [[B2, UN1]], plainRows());
     const hLRows = all.slice(0, nRows).map((_, i) => (i < T
       ? vrow({ hl: [one(CELL[T - 1 - i])], anim: [one(SWEEP)], cls: 'viz-sweep',
@@ -117,9 +117,9 @@
       ...Array.from({ length: C }, (_, j) => scoreCell(i, j)),
       h('i', 'viz-arg', { vis: [from(i < T ? ARG : PICK[firstPass(i)])],
         style: `left:${slice(argCol(all[i + 1].id))}; width:${slice(1)}` })));
-    const scores = item([[UN1, AP[1]], ...P2.map((p) => [UNE[p], AP[p]])],
-      matrix('viz-sc', 'similarity', sRows, lbrace([['n']], [[UN1, PICK[1]]]), tbrace('V', [[UN1, PICK[1]]])));
-    const argmax = block('argmax', [from(ARG)], [[ARG, AP[1]], ...P2.map((p) => one(PICK[p]))]);
+    const scores = item([[CELL[0], AP[1]], ...P2.map((p) => [UNE[p], AP[p]])],
+      matrix('viz-sc', 'similarity', sRows, lbrace([['n']], [[CELL[0], PICK[1]]]), tbrace('V', [[CELL[0], PICK[1]]])));
+    const argmax = block('argmax', [from(ARG)], [[ARG, ARG1], ...P2.map((p) => one(PICK[p]))]);
 
     // predicted tokens: in each pass the last row is picked, the others dimmed
     const predRows = all.slice(1).map((t, i) => {
@@ -131,8 +131,8 @@
       }
       return tokrow(t, { vis: i < T ? undefined : [from(PICK[firstPass(i)])], hl, dim }, true);
     });
-    const preds = item([from(ARG)], matrix('viz-col', '', predRows, lbrace([['n']], [one(ARG)]),
-      tbrace('1', [one(ARG)], 'right:auto; width:66px')));
+    const preds = item([from(ARG1)], matrix('viz-col', '', predRows, lbrace([['n']], [one(ARG1)]),
+      tbrace('1', [one(ARG1)], 'right:auto; width:66px')));
 
     const strip = h('div', 'viz-strip', { style: `transform: scale(${root.dataset.scale || 1})` },
       ids, wE, x,
