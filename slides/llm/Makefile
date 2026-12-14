@@ -22,6 +22,9 @@ node_modules: package.json
 next-word-prediction.pdf: next-word-prediction.html tools/pdf.mjs node_modules $(wildcard themes/*.css themes/*.js themes/*.svg)
 	CHROME=$(CHROME) node tools/pdf.mjs next-word-prediction.html $@
 
+llm-inference.pdf: inference.html tools/pdf.mjs node_modules $(wildcard themes/*.css themes/*.js themes/*.svg)
+	CHROME=$(CHROME) node tools/pdf.mjs inference.html $@
+
 # Logit-lens plot (« Layer by layer… ») and attention slide (« What does of
 # look at? »), from the same model and prompt. Both scripts only write their
 # figure, themes/lens.svg and themes/attn.svg (the slides are edited by hand);
