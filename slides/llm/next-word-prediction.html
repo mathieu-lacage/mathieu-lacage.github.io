@@ -284,25 +284,30 @@ country, and then, france.
 <section>
 <h1>The Transformer black box</h1>
 
-<div class="viz" data-anim="transformer" data-scale="1.6"
-     data-tokens="Paris ␣is ␣the ␣capital">
-<p>A transformer block: two sub-blocks</p>
-<p><strong>Attention</strong> mixes tokens causally: it works along <strong>n</strong></p>
-<p>The first row only sees <strong>Paris</strong>: never the future.</p>
-<p>row 2 mixes <strong>Paris</strong> and <strong>is</strong></p>
-<p>row 3 mixes <strong>Paris</strong>, <strong>is</strong>, and <strong>the</strong></p>
-<p>row 4 mixes <strong>Paris</strong>, <strong>is</strong>, <strong>the</strong> and <strong>capital</strong></p>
-<p><strong>FFN</strong> transforms each row on its own: it works along <strong>d</strong></p>
-<p>Output row 1 depends only on row 1</p>
-<p>Output row 2 depends only on row 2</p>
-<p>Output row 3 depends only on row 3</p>
-<p>Same processing for every row: rows never interact</p>
+<div class="tb" data-tokens="Paris ␣is ␣the ␣capital" data-heads="16">
+<div class="tb-caps">
+<p data-step="0">A transformer block: two sub-blocks that <strong>add</strong> to the residual stream</p>
+<p data-step="1"><strong>Attention</strong>: heads in parallel, each mixing tokens along <strong>n</strong></p>
+<p data-step="2">The first row only sees <strong>Paris</strong>: never the future</p>
+<p data-step="3">Row 2 mixes <strong>Paris</strong> and <strong>is</strong></p>
+<p data-step="4">Row 3 mixes <strong>Paris</strong>, <strong>is</strong>, and <strong>the</strong></p>
+<p data-step="5">Row 4 mixes <strong>Paris</strong>, <strong>is</strong>, <strong>the</strong> and <strong>capital</strong></p>
+<p data-step="6"><strong>FFN</strong> transforms each row on its own: it works along <strong>d</strong></p>
+<p data-step="7">Output row 1 depends only on row 1</p>
+<p data-step="8">Output row 2 depends only on row 2</p>
+<p data-step="9">Output row 3 depends only on row 3</p>
+<p data-step="10">Same processing for every row: rows never interact</p>
+</div>
 </div>
 <script src="themes/transformer.js"></script>
 
 <aside class="notes" data-markdown>
 The real magic happens in the Transformer and more specifically in the Attention sub-block of the transformer
 that is responsible for learning the cross-position relationships
+
+Each head is a complete attention box (its own W_Q, W_K, W_V, and row slice of W_O):
+summing the head outputs is exactly the usual concat then W_O. Qwen3-1.7B: 16 heads.
+Next slide: one head, up close. RMSNorm (before each sub-block) left out.
 </aside>
 </section>
 
@@ -311,8 +316,9 @@ that is responsible for learning the cross-position relationships
 <h2>Key takeaways</h2>
 <h1>Transformer</h1>
 <ul>
-<li>Causal Self-Attention mixes previous tokens in the sequence</li>
-<li>FFNs mix hidden dimensions token-wise</li>
+<li>Each Attention Head, and FFN <strong>add</strong> to a residual stream</li>
+<li>Causal Attention mixes each token with its previous tokens</li>
+<li>The FFN mixes each token on its own across hidden dimensions</li>
 </ul>
 
 </section>

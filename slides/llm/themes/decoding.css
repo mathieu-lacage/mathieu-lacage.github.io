@@ -130,13 +130,33 @@
   color: var(--cutebugs-cyan) !important; background: none !important; padding: 0 !important;
 }
 
-/* ---- transformer.js: inside one block ---- */
-.viz[data-anim="transformer"] .viz-strip { top: 30px; height: 370px; }
-.tb-a .viz-r { background-color: #5a8ef7; }
-.tb-y .viz-r { background-color: #6d86ff; }  /* = h1 of the decoding slide */
-.viz[data-anim="transformer"] .viz-col { margin-right: 10px; }
-/* one fixed layout: hidden braces only fade, they keep their place */
-.viz[data-anim="transformer"] .viz-lb.viz-cw.is-off { max-width: 420px; margin-right: 6px; }
+/* ---- transformer.js: one block on the residual stream ---- */
+.tb svg { display: block; overflow: visible; }
+.tb .tok { font: 18px 'IBM Plex Mono', monospace; fill: var(--cutebugs-ink); transition: fill .3s; }
+.tb .dim { font-size: 21px; font-style: italic; fill: var(--cutebugs-cyan); }
+.tb .grp { font-size: 17px; letter-spacing: .08em; text-transform: uppercase; fill: var(--cutebugs-slate); }
+.tb .blk { fill: var(--cutebugs-panel); stroke: var(--cutebugs-blue); stroke-width: 2; transition: stroke .3s, fill .3s; }
+.tb .blkl { font-size: 18px; fill: var(--cutebugs-ink); }
+.tb .wire { fill: none; stroke: #4a5a78; stroke-width: 2; transition: stroke .3s; marker-end: url(#tb-ar); }
+.tb .more { font-size: 26px; fill: var(--cutebugs-slate); }
+.tb .stream { fill: none; stroke: #2c4a7a; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.tb .streaml { font-size: 16px; font-style: italic; fill: var(--cutebugs-slate); }
+.tb .plus { fill: var(--cutebugs-panel); stroke: var(--cutebugs-slate); stroke-width: 2; transition: stroke .3s; }
+.tb .pluss { stroke: var(--cutebugs-ink); stroke-width: 2.5; }
+.tb .slot { fill: #141d30; stroke: #2a3754; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.tb .ol { fill: none; stroke: transparent; stroke-width: 3; transition: stroke .3s; }
+.tb [data-v], .tb [data-d] { transition: opacity .35s; }
+.tb .is-off { opacity: 0; }
+.tb .is-dim { opacity: .28; }
+.tb .is-hl > .ol, .tb .is-hl > .blk, .tb .is-hl > .plus, .tb .is-hl > .wire { stroke: var(--cutebugs-red); }
+.tb .is-hl > .wire { marker-end: url(#tb-arh); }
+.tb .is-hl > .blk { fill: #2b3a5c; }
+.tb .is-hl > .tok { fill: var(--cutebugs-red); }
+.tb-caps { display: grid; margin-top: 10px; }
+/* !important: win over the theme's section p rule */
+.tb-caps > p { grid-area: 1 / 1; margin: 0 !important; font-size: 23px; line-height: 1.3;
+  background: var(--cutebugs-panel); border-left: 6px solid var(--cutebugs-blue); padding: 12px 22px; transition: opacity .3s; }
+.tb-caps > p.is-off { opacity: 0; }
 
 /* ---- attention.js: one head; every product A · B = C has A left of C and B above it ---- */
 .viz[data-anim="attention"] .viz-caps { top: 456px; }  /* below the drawing, above the footer */
